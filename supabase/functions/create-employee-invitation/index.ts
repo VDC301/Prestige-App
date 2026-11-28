@@ -178,6 +178,27 @@ Deno.serve(async (request: Request) => {
   }
 
   const newUserId = invitation.user.id;
+
+  async function rollbackInvitation(): Promise<boolean> {
+    // The database trigger requires secondary assignments to be removed first.
+    const { error: secondaryError } = await adminClient.from("employee_departments")
+      .delete().eq("employee_id", newUserId).eq("is_primary", false);
+    const { error: primaryError } = secondaryError
+      ? { error: secondaryError }
+      : await adminClient.from("employee_departments")
+        .delete().eq("employee_id", newUserId).eq("is_primary", true);
+    const { error: profileCleanupError } = await adminClient.from("profiles").delete().eq("id", newUserId);
+    const { error: authCleanupError } = await adminClient.auth.admin.deleteUser(newUserId);
+    if (secondaryError || primaryError || profileCleanupError || authCleanupError) {
+      console.error("Invitation rollback incomplete.", {
+        assignments: Boolean(secondaryError || primaryError),
+        profile: Boolean(profileCleanupError),
+        authUser: Boolean(authCleanupError),
+      });
+      return false;
+    }
+    return true;
+  }
   const { error: profileError } = await adminClient.from("profiles").insert({
     id: newUserId,
     employee_number: employeeNumber,
@@ -187,17 +208,16 @@ Deno.serve(async (request: Request) => {
     can_manage_admins: role === "admin" && canManageAdmins,
   });
   if (profileError) {
-    await adminClient.auth.admin.deleteUser(newUserId);
-    return response({ error: "No se pudo completar el perfil; la invitación se revirtió." }, 500, allowedOrigin);
+    const rollbackComplete = await rollbackInvitation();
+    return response({ error: rollbackComplete ? "No se pudo completar el perfil; la invitación se revirtió." : "La reversión quedó incompleta. Contacta a Administración." }, 500, allowedOrigin);
   }
 
   if (departmentCodes.length) {
     const { data: departments, error: departmentError } = await adminClient.from("departments")
       .select("id,code").in("code", departmentCodes);
     if (departmentError || !departments || departments.length !== departmentCodes.length) {
-      await adminClient.from("profiles").delete().eq("id", newUserId);
-      await adminClient.auth.admin.deleteUser(newUserId);
-      return response({ error: "No se pudieron validar los departamentos; la invitación se revirtió." }, 500, allowedOrigin);
+      const rollbackComplete = await rollbackInvitation();
+      return response({ error: rollbackComplete ? "No se pudieron validar los departamentos; la invitación se revirtió." : "La reversión quedó incompleta. Contacta a Administración." }, 500, allowedOrigin);
     }
     const assignments = departmentCodes.map((code, index) => ({
       employee_id: newUserId,
@@ -208,10 +228,8 @@ Deno.serve(async (request: Request) => {
     }));
     const { error: assignmentError } = await adminClient.from("employee_departments").insert(assignments);
     if (assignmentError) {
-      await adminClient.from("employee_departments").delete().eq("employee_id", newUserId);
-      await adminClient.from("profiles").delete().eq("id", newUserId);
-      await adminClient.auth.admin.deleteUser(newUserId);
-      return response({ error: "No se pudieron guardar las asignaciones; la invitación se revirtió." }, 500, allowedOrigin);
+      const rollbackComplete = await rollbackInvitation();
+      return response({ error: rollbackComplete ? "No se pudieron guardar las asignaciones; la invitación se revirtió." : "La reversión quedó incompleta. Contacta a Administración." }, 500, allowedOrigin);
     }
   }
 
@@ -229,34 +247,8 @@ Deno.serve(async (request: Request) => {
     },
   });
   if (auditError) {
-    // Remove the secondary assignment first. The database prevents deleting a
-    // primary assignment while a secondary assignment still exists.
-    const { error: secondaryCleanupError } = await adminClient
-      .from("employee_departments").delete()
-      .eq("employee_id", newUserId).eq("is_primary", false);
-    const { error: primaryCleanupError } = secondaryCleanupError
-      ? { error: secondaryCleanupError }
-      : await adminClient.from("employee_departments").delete()
-        .eq("employee_id", newUserId).eq("is_primary", true);
-
-    if (secondaryCleanupError || primaryCleanupError) {
-      console.error("Invitation assignment rollback failed.");
-      return response({ error: "No se pudo completar la reversión de la invitación. Contacta a Administración." }, 500, allowedOrigin);
-    }
-
-    const { error: profileCleanupError } = await adminClient.from("profiles").delete().eq("id", newUserId);
-    if (profileCleanupError) {
-      console.error("Invitation profile rollback failed.");
-      return response({ error: "No se pudo completar la reversión del perfil. Contacta a Administración." }, 500, allowedOrigin);
-    }
-
-    const { error: authCleanupError } = await adminClient.auth.admin.deleteUser(newUserId);
-    if (authCleanupError) {
-      console.error("Invitation auth rollback failed.");
-      return response({ error: "No se pudo completar la reversión de la cuenta. Contacta a Administración." }, 500, allowedOrigin);
-    }
-
-    return response({ error: "No se pudo registrar la auditoría; la invitación se revirtió." }, 500, allowedOrigin);
+    const rollbackComplete = await rollbackInvitation();
+    return response({ error: rollbackComplete ? "No se pudo registrar la auditoría; la invitación se revirtió." : "La reversión quedó incompleta. Contacta a Administración." }, 500, allowedOrigin);
   }
 
   return response({
