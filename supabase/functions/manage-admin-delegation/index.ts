@@ -107,7 +107,7 @@ Deno.serve(async (request: Request) => {
     p_grant_permission: input.canManageAdmins,
   });
   if (permissionError) {
-    const message = permissionError.message.includes("not found")
+    const message = permissionError.message.toLowerCase().includes("not found")
       ? "No se encontró esa cuenta administrativa."
       : permissionError.message.includes("own delegation")
         ? "Por seguridad, no puedes modificar tu propio permiso."
