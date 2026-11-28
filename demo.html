@@ -400,10 +400,18 @@ function openTeamAssignment(teamId=null){
  const chosen=db.equipos.filter(t=>teamId===null||t.id===Number(teamId));
  const supervisors=db.personal.filter(x=>x.role==="Supervisor"&&x.status==="Activo");
  pendingType="team-assignment";
- $("modal-title").textContent=teamId===null?"Asignar supervisores a varios equipos":"Agregar o administrar supervisores del equipo";
- const teamChoices=db.equipos.map((t,i)=>{const id="supervisor-team-"+i;return '<div class="choice-option"><input id="'+id+'" type="checkbox" name="team-choice" value="'+t.id+'" '+(chosen.some(x=>x.id===t.id)?"checked":"")+'><label for="'+id+'">'+esc(t.title)+' · '+esc(t.dept)+'</label></div>'}).join("");
- const supervisorChoices=supervisors.map((person,i)=>{const id="supervisor-person-"+i;return '<div class="choice-option"><input id="'+id+'" type="checkbox" name="supervisor-choice" value="'+esc(person.number)+'" '+(chosen.some(t=>teamSupervisorNumbers(t.title).includes(person.number))?"checked":"")+'><label for="'+id+'">'+esc(person.name)+' · '+esc(person.number)+' ('+esc(person.dept)+')</label></div>'}).join("");
- $("fields").innerHTML='<p class="hint">Selecciona uno o varios equipos y los supervisores que deseas agregar. Las asignaciones anteriores siempre se conservan, incluso cuando agregas un supervisor a otro equipo. «Cancelar» descarta únicamente los cambios pendientes.</p><div class="field"><strong>Equipos</strong><div class="choice-list">'+teamChoices+'</div></div><div class="field"><strong>Supervisoras / Supervisores</strong><div class="choice-list">'+supervisorChoices+'</div></div>';
+ $("modal-title").textContent=teamId===null?"Administrar supervisores por equipo":"Agregar supervisores al equipo";
+ const teamChoices=db.equipos.map((t,i)=>{
+  const id="supervisor-team-"+i;
+  const assigned=teamSupervisorNumbers(t.title);
+  const supervisorOptions=supervisors.map((person,j)=>{
+   const inputId="supervisor-"+t.id+"-"+j;
+   const checked=assigned.includes(person.number)?"checked":"";
+   return '<div class="choice-option"><input id="'+inputId+'" type="checkbox" class="team-supervisor-choice" data-team-id="'+t.id+'" value="'+esc(person.number)+'" '+checked+'><label for="'+inputId+'">'+esc(person.name)+' · '+esc(person.number)+'</label></div>';
+  }).join("");
+  return '<section class="card" style="margin:10px 0;padding:12px"><div class="choice-option"><input id="'+id+'" type="checkbox" class="team-assignment-target" value="'+t.id+'" '+(chosen.some(x=>x.id===t.id)?"checked":"")+'><label for="'+id+'"><strong>'+esc(t.title)+'</strong> · '+esc(t.dept)+'</label></div><div class="choice-list" style="margin-top:8px">'+supervisorOptions+'</div></section>';
+ }).join("");
+ $("fields").innerHTML='<p class="hint">Cada equipo tiene su propia selección de supervisores. Marca los equipos que deseas actualizar y agrega supervisores en la sección de ese equipo. Las asignaciones que ya existen se conservan; cancelar descarta todos los cambios pendientes.</p><div class="field"><strong>Equipos y sus supervisores</strong>'+teamChoices+'</div>';
  form.dataset.teamAssignment="1";
  $("modal").classList.add("show");
 }
@@ -446,10 +454,15 @@ $("record-form").addEventListener("submit",async e=>{
  save();$("record-form").dataset.teamMembers="";$("modal").classList.remove("show");render();return
  }if(type==="team-assignment"){
  if(p().role!=="Administración"){alert("Acción exclusiva de Administración.");return}
- const selectedTeams=[...$("fields").querySelectorAll('input[name="team-choice"]:checked')].map(x=>Number(x.value));
- const selectedSupervisors=[...$("fields").querySelectorAll('input[name="supervisor-choice"]:checked')].map(x=>x.value);
+ const selectedTeams=[...$("fields").querySelectorAll(".team-assignment-target:checked")].map(x=>Number(x.value));
  if(!selectedTeams.length){alert("Selecciona al menos un equipo.");return}
- if(!selectedSupervisors.length){alert("Selecciona al menos un supervisor para agregar.");return}for(const id of selectedTeams){const team=db.equipos.find(t=>t.id===id);if(team){team.supervisorNumbers=[...new Set([...teamSupervisorNumbers(team.title),...selectedSupervisors])];refreshTeamSummary(team);}}
+ for(const id of selectedTeams){
+  const team=db.equipos.find(t=>t.id===id);if(!team)continue;
+  const additions=[...$("fields").querySelectorAll('.team-supervisor-choice[data-team-id="'+id+'"]:checked')].map(x=>x.value);
+  const existing=teamSupervisorNumbers(team.title);
+  team.supervisorNumbers=[...new Set([...existing,...additions])];
+  refreshTeamSummary(team);
+ }
  save();$("record-form").dataset.teamAssignment="";$("modal").classList.remove("show");render();return
  }if(type==="horario"){const dept=get("dept"),employee=db.personal.find(x=>x.number===get("employee")),team=db.equipos.find(x=>x.title===get("team")),supervisor=db.personal.find(x=>x.number===get("supervisor"));if(!employee){alert("Selecciona un empleado.");return}if(!p().depts.includes(dept)&&p().role!=="Administración"){alert("No tienes permiso para este departamento.");return}if(employee.dept!=="Ambos"&&employee.dept!==dept){alert("El empleado seleccionado no pertenece a ese departamento.");return}if(team&&team.dept!==dept){alert("El Equipo seleccionado pertenece a otro departamento.");return}if(get("status")==="Trabaja"&&!team){alert("Selecciona un Equipo para asignar un día de trabajo.");return}if(get("status")==="Trabaja"&&!supervisor){alert("Selecciona el supervisor responsable del Equipo.");return}if(team&&!teamMemberNumbers(team.title).includes(employee.number)){alert("Primero asigna al empleado como integrante de ese Equipo desde Administración.");return}if(team&&supervisor&&!teamSupervisorNumbers(team.title).includes(supervisor.number)){alert("El supervisor seleccionado no está asignado a ese Equipo.");return}if(get("status")==="Descansa"&&(team||supervisor)){alert("Los días de descanso no deben tener Equipo ni supervisor.");return}if(supervisor&&supervisor.dept!==dept){alert("El supervisor seleccionado pertenece a otro departamento.");return}const rec={id:Date.now(),dept,employeeNumber:employee.number,employeeName:employee.name,date:get("date"),status:get("status"),team:team?.title||"",supervisorNumber:supervisor?.number||"",supervisorName:supervisor?.name||"",startTime:get("status")==="Descansa"?"":get("start"),endTime:get("status")==="Descansa"?"":get("end"),published:false,createdBy:p().number,createdByName:p().name,updatedAt:new Date().toISOString()};const idx=db.horarioSemanal.findIndex(x=>x.employeeNumber===rec.employeeNumber&&x.date===rec.date);db.historialHorarios.unshift({id:Date.now()+1,employeeNumber:rec.employeeNumber,employeeName:rec.employeeName,date:rec.date,dept:rec.dept,action:idx>=0?"Asignación actualizada":"Asignación creada",by:p().name,byNumber:p().number,role:p().role,at:new Date().toISOString()});if(idx>=0)db.horarioSemanal[idx]=rec;else db.horarioSemanal.unshift(rec);save();$("modal").classList.remove("show");render();return}if(type==="seguimiento"){const item=db.incidencias.find(x=>x.id===Number($("record-form").dataset.reviewId));if(item){item.reviewNote=get("review").trim();item.reviewBy=p().name;item.status=get("status");save()}$("record-form").dataset.reviewId="";$("modal").classList.remove("show");render();return}const dept=get("dept")||p().depts[0];const record={id:Date.now(),dept,title:get("title"),body:get("body"),date:new Date().toLocaleString("es-US"),by:p().name,byNumber:p().number,reporterRole:p().role};
  if(type==="comunicados"||type==="incidencias"){const file=$("f-image")?.files?.[0];if(type==="incidencias"&&!file){alert("Debes adjuntar una fotografía para registrar la incidencia.");return}if(file){if(!file.type.startsWith("image/")){alert("Selecciona un archivo de imagen válido.");return}if(file.size>8*1024*1024){alert("La imagen debe pesar menos de 8 MB.");return}try{record.image=await optimizeAnnouncementImage(file)}catch{alert("No se pudo procesar la imagen. Intenta con otra.");return}}}
