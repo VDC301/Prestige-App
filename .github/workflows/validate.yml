@@ -2,7 +2,7 @@ name: Validar portal
 
 on:
   push:
-    branches: [main, tech-foundation]
+    branches: [main, tech-foundation, pilot-preparation]
   pull_request:
     branches: [main]
 
