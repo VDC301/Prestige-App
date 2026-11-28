@@ -209,11 +209,11 @@ const seed={
  {id:2,code:"TUR-2026-002",dept:"Limpieza",title:"Oficinas Central",date:"2026-11-25",time:"09:00",team:"Equipo Limpieza A",status:"Programado"},
  {id:3,code:"TUR-2026-003",dept:"Jardinería",title:"Complejo Oak",date:"2026-11-26",time:"07:30",team:"Equipo Sur",status:"Programado"}],
  equipos:[
- {id:1,dept:"Jardinería",title:"Equipo Norte",body:"Supervisor: José Martínez · 4 integrantes"},
- {id:2,dept:"Jardinería",title:"Equipo Sur",body:"Supervisor: Roberto Cruz · 3 integrantes"},
- {id:3,dept:"Limpieza",title:"Equipo Limpieza A",body:"Supervisora: Evelyn Blanco · 3 integrantes"},
- {id:4,dept:"Limpieza",title:"Equipo Limpieza B",body:"Supervisora: Reyna Blanco · 3 integrantes"},
- {id:5,dept:"Limpieza",title:"Equipo Limpieza C",body:"Supervisora: Zulma Blanco · 3 integrantes"}],
+ {id:1,dept:"Jardinería",title:"Equipo Norte",supervisorNumbers:["SUP-001"],memberNumbers:["EMP-001"],body:"Supervisor: José Martínez · 1 integrante"},
+ {id:2,dept:"Jardinería",title:"Equipo Sur",supervisorNumbers:[],memberNumbers:[],body:"Sin supervisor asignado · Sin integrantes"},
+ {id:3,dept:"Limpieza",title:"Equipo Limpieza A",supervisorNumbers:["SUP-002"],memberNumbers:["EMP-002"],body:"Supervisora: Evelyn Blanco · 1 integrante"},
+ {id:4,dept:"Limpieza",title:"Equipo Limpieza B",supervisorNumbers:["SUP-003"],memberNumbers:["EMP-003"],body:"Supervisora: Reyna Blanco · 1 integrante"},
+ {id:5,dept:"Limpieza",title:"Equipo Limpieza C",supervisorNumbers:["SUP-004"],memberNumbers:["EMP-004"],body:"Supervisora: Zulma Blanco · 1 integrante"}],
  incidencias:[
  {id:1,dept:"Jardinería",title:"Herramienta faltante",body:"Se reportó la ausencia de una podadora al finalizar el servicio.",date:"Hoy",status:"En revisión",by:"José Martínez"},
  {id:2,dept:"Limpieza",title:"Daño en propiedad",body:"Se documentó una marca accidental en una pared. Se notificó a Gerencia.",date:"Ayer",status:"Cerrada",by:"Evelyn Blanco"}],
@@ -225,12 +225,15 @@ const seed={
  {id:5,number:"SUP-002",name:"Evelyn Blanco",role:"Supervisor",dept:"Limpieza",status:"Activo"},
  {id:6,number:"EMP-001",name:"Luis Pérez",role:"Empleado",dept:"Jardinería",status:"Activo"},
  {id:6,number:"SUP-003",name:"Reyna Blanco",role:"Supervisor",dept:"Limpieza",status:"Activo"},
- {id:7,number:"SUP-004",name:"Zulma Blanco",role:"Supervisor",dept:"Limpieza",status:"Activo"}]
+ {id:7,number:"SUP-004",name:"Zulma Blanco",role:"Supervisor",dept:"Limpieza",status:"Activo"},
+ {id:8,number:"EMP-002",name:"Gabriela Soto",role:"Empleado",dept:"Limpieza",status:"Activo"},
+ {id:9,number:"EMP-003",name:"Ana Morales",role:"Empleado",dept:"Limpieza",status:"Activo"},
+ {id:10,number:"EMP-004",name:"Patricia Díaz",role:"Empleado",dept:"Limpieza",status:"Activo"}]
 };
 const cloneSeed=()=>JSON.parse(JSON.stringify(seed));
 let db;
 try{
- const stored=JSON.parse(localStorage.getItem("prestige-demo-db-v3")||"null");
+ const stored=JSON.parse(localStorage.getItem("prestige-demo-db-v4")||"null");
  db=stored&&typeof stored==="object"?{...cloneSeed(),...stored}:cloneSeed();
  for(const key of Object.keys(seed))if(!Array.isArray(db[key]))db[key]=cloneSeed()[key];
  if(!Array.isArray(db.horarioSemanal))db.horarioSemanal=[];
@@ -240,8 +243,14 @@ let active="inicio",pendingType=null;
 let scheduleWeekStart=(()=>{const d=new Date();const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);d.setHours(0,0,0,0);return d})();
 const p=()=>profiles[$("profile").value];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const teamSupervisorNumbers=teamName=>{const t=db.equipos.find(x=>x.title===teamName);return Array.isArray(t?.supervisorNumbers)?t.supervisorNumbers:(t?.supervisorNumber?[t.supervisorNumber]:[]);};
+const teamMemberNumbers=teamName=>{const t=db.equipos.find(x=>x.title===teamName);return Array.isArray(t?.memberNumbers)?t.memberNumbers:[];};
+const teamPeople=team=>teamMemberNumbers(team.title).map(n=>db.personal.find(x=>x.number===n)).filter(Boolean);
+const teamSupervisorNames=team=>teamSupervisorNumbers(team.title).map(n=>db.personal.find(x=>x.number===n)?.name||n);
+const refreshTeamSummary=team=>{team.body=(teamSupervisorNames(team).length?"Supervisor(es): "+teamSupervisorNames(team).join(", "):"Sin supervisor asignado")+" · "+teamPeople(team).length+" integrante(s)";};
+const teamsVisible=team=>{const u=p();if(u.role==="Administración")return true;if(u.role==="Gerencia")return u.depts.includes(team.dept);if(u.role==="Supervisor")return teamSupervisorNumbers(team.title).includes(u.number);if(u.role==="Empleado")return teamMemberNumbers(team.title).includes(u.number);return false;};
 const visible=(item)=>item.dept==="Todos"||p().depts.includes(item.dept);
-function save(){try{localStorage.setItem("prestige-demo-db-v3",JSON.stringify(db))}catch{alert("El navegador no permitió guardar los cambios. Puedes continuar viendo la demostración, pero los datos no se conservarán.")}}
+function save(){try{localStorage.setItem("prestige-demo-db-v4",JSON.stringify(db))}catch{alert("El navegador no permitió guardar los cambios. Puedes continuar viendo la demostración, pero los datos no se conservarán.")}}
 function allowed(){return p().views}
 function renderNav(){$("nav").innerHTML=modules.filter(m=>allowed().includes(m[0])).map(m=>'<button class="'+(active===m[0]?"active":"")+'" data-page="'+m[0]+'">'+m[1]+' &nbsp;'+m[2]+'</button>').join("");}
 function header(title,desc,action=""){return '<div class="head"><div><h2>'+title+'</h2><p>'+desc+'</p></div>'+action+'</div>'}
@@ -271,7 +280,8 @@ function scheduleVisible(x){
  const u=p();
  if(u.role==="Administración")return true;
  if(u.role==="Gerencia")return u.depts.includes(x.dept);
- if(u.role==="Supervisor")return x.team?teamSupervisorNumbers(x.team).includes(u.number):x.supervisorNumber===u.number;
+ if(u.role==="Supervisor")return x.team?teamSupervisorNumbers(x.team).includes(u.number)&&teamMemberNumbers(x.team).includes(x.employeeNumber):x.supervisorNumber===u.number;
+ if(u.role==="Empleado"){const assignedTeams=db.equipos.filter(t=>teamMemberNumbers(t.title).includes(u.number)).map(t=>t.title);return x.employeeNumber===u.number&&x.published===true&&(!x.team||assignedTeams.includes(x.team));}
  return x.employeeNumber===u.number&&x.published===true;
 }
 function scheduleHistoryHtml(){
@@ -322,13 +332,26 @@ function render(){
  }else if(active==="turnos"){
  html=renderWeeklySchedule();
  }else if(active==="equipos"){
- html=header("Equipos de trabajo","Organización de los equipos por departamento.",allowed().includes("personal")?'<button class="btn" data-new="equipos">+ Crear equipo</button>':"")+'<section class="card"><h3>Equipos asignados</h3>'+rows(db.equipos.filter(visible))+'</section>';
+ const isAdmin=u.role==="Administración";
+ const teamCards=db.equipos.filter(teamsVisible).map(t=>{const people=teamPeople(t),sup=teamSupervisorNames(t);return '<article class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><h3>'+esc(t.title)+'</h3><span class="tag">'+esc(t.dept)+'</span></div>'+(isAdmin?'<button class="btn alt" data-team-members="'+t.id+'">Asignar empleados</button>':"")+'</div><div class="row"><span><b>Supervisor(es)</b><small>'+esc(sup.join(", ")||"Sin asignar")+'</small></span></div><div class="row"><span><b>Integrantes ('+people.length+')</b><small>'+esc(people.map(x=>x.name+" · "+x.number).join(", ")||"Sin integrantes asignados")+'</small></span></div></article>'}).join("");
+ html=header("Equipos de trabajo","Consulta los equipos, supervisores e integrantes asignados.",isAdmin?'<button class="btn" data-team-members-all="1">Asignar personal a varios equipos</button>':"")+'<section class="card"><h3>Equipos '+esc(u.dept)+'</h3>'+(teamCards||'<div class="empty">No tienes equipos asignados.</div>')+'</section>';
  }else if(active==="incidencias"){
  html=header("Incidencias","Informes con fotografía obligatoria y ubicación del incidente.",'<button class="btn" data-new="incidencias">+ Registrar incidencia</button>')+'<section class="card"><h3>Historial de incidencias</h3>'+incidentRows(db.incidencias.filter(visible))+'</section><div class="notice">Los informes creados por los empleados quedan identificados para que el supervisor pueda revisarlos y agregar seguimiento. En esta demostración, los avisos a Gerencia y Administración son simulados.</div>';
  }else if(active==="personal"){
  html=header("Administración de personal","Vista general de funciones y departamentos.")+'<section class="card"><h3>Directorio de ejemplo</h3>'+table(db.personal,[["number","Número"],["name","Nombre"],["role","Rol"],["dept","Departamento"],["status","Estado"]])+'</section><div class="notice">En el portal real, Administración gestionará invitaciones y permisos. Aquí no se envían invitaciones.</div>';
  }
  $("view").innerHTML=html;
+}
+function openTeamMemberAssignment(teamId=null){
+ if(p().role!=="Administración"){alert("Solo Administración puede cambiar los integrantes de los equipos.");return}
+ const chosen=db.equipos.filter(t=>teamId===null||t.id===Number(teamId));
+ const depts=[...new Set(chosen.map(t=>t.dept))];
+ const employees=db.personal.filter(x=>x.role==="Empleado"&&x.status==="Activo"&&(x.dept==="Ambos"||depts.includes(x.dept)));
+ pendingType="team-members";
+ $("modal-title").textContent=teamId===null?"Asignar empleados a varios equipos":"Asignar empleados al equipo";
+ $("fields").innerHTML='<p class="hint">Selecciona equipos y empleados. Cada empleado solo se podrá asignar a equipos de su departamento, salvo que esté autorizado para ambos.</p><div class="field"><label>Equipos</label>'+db.equipos.map(t=>'<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="member-team-choice" value="'+t.id+'" '+(chosen.some(x=>x.id===t.id)?"checked":"")+'>'+esc(t.title)+' · '+esc(t.dept)+'</label>').join("")+'</div><div class="field"><label>Empleados</label>'+employees.map(s=>'<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="member-employee-choice" value="'+esc(s.number)+'" '+(chosen.some(t=>teamMemberNumbers(t.title).includes(s.number))?"checked":"")+'>'+esc(s.name)+' · '+esc(s.number)+' ('+esc(s.dept)+')</label>').join("")+'</div>';
+ $("record-form").dataset.teamMembers="1";
+ $("modal").classList.add("show");
 }
 function openTeamAssignment(teamId=null){
  if(p().role!=="Administración"){alert("Solo Administración puede cambiar las asignaciones de equipos.");return}
@@ -360,7 +383,14 @@ function openForm(type){
  $("modal").classList.add("show");
 }
 $("record-form").addEventListener("submit",async e=>{
- e.preventDefault();const type=pendingType;const get=id=>$("f-"+id)?.value||"";if(type==="team-assignment"){
+ e.preventDefault();const type=pendingType;const get=id=>$("f-"+id)?.value||"";if(type==="team-members"){
+ if(p().role!=="Administración"){alert("Acción exclusiva de Administración.");return}
+ const selectedTeams=[...$("fields").querySelectorAll('input[name="member-team-choice"]:checked')].map(x=>Number(x.value));
+ const selectedEmployees=[...$("fields").querySelectorAll('input[name="member-employee-choice"]:checked')].map(x=>x.value);
+ if(!selectedTeams.length){alert("Selecciona al menos un equipo.");return}
+ for(const id of selectedTeams){const team=db.equipos.find(t=>t.id===id);if(!team)continue;team.memberNumbers=selectedEmployees.filter(number=>{const employee=db.personal.find(e=>e.number===number);return employee&&(employee.dept==="Ambos"||employee.dept===team.dept)});refreshTeamSummary(team);}
+ save();$("record-form").dataset.teamMembers="";$("modal").classList.remove("show");render();return
+ }if(type==="team-assignment"){
  if(p().role!=="Administración"){alert("Acción exclusiva de Administración.");return}
  const selectedTeams=[...$("fields").querySelectorAll('input[name="team-choice"]:checked')].map(x=>Number(x.value));
  const selectedSupervisors=[...$("fields").querySelectorAll('input[name="supervisor-choice"]:checked')].map(x=>x.value);
@@ -384,6 +414,8 @@ function optimizeAnnouncementImage(file){return new Promise((resolve,reject)=>{c
 $("cancel").onclick=()=>$("modal").classList.remove("show");
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.remove("show")});
 document.addEventListener("click",e=>{
+ const assignMembers=e.target.closest("[data-team-members]");if(assignMembers){openTeamMemberAssignment(assignMembers.dataset.teamMembers);return}
+ const assignMembersAll=e.target.closest("[data-team-members-all]");if(assignMembersAll){openTeamMemberAssignment(null);return}
  const assign=e.target.closest("[data-team-assign]");if(assign){openTeamAssignment(assign.dataset.teamAssign);return}
  const assignAll=e.target.closest("[data-team-assign-all]");if(assignAll){openTeamAssignment(null);return}
  const page=e.target.closest("[data-page]");if(page){active=page.dataset.page;render();return}
