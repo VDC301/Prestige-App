@@ -405,11 +405,9 @@ $("record-form").addEventListener("submit",async e=>{
   refreshTeamSummary(team);
  }
  const today=dateKey(new Date());
- for(const number of moved){
-  for(const shift of db.horarioSemanal.filter(x=>x.employeeNumber===number&&x.date>=today&&x.team&&!selectedTeamObjects.some(t=>t.title===x.team)&&x.published)){
-   shift.published=false;shift.assignmentStatus="Requiere reasignación";
-   db.historialHorarios.unshift({id:Date.now()+Math.random(),employeeNumber:number,employeeName:shift.employeeName,date:shift.date,dept:shift.dept,action:"Horario despublicado por cambio de Equipo; requiere reasignación",by:p().name,byNumber:p().number,role:p().role,at:new Date().toISOString()});
-  }
+ for(const shift of db.horarioSemanal.filter(x=>x.date>=today&&x.team&&x.published&&!teamMemberNumbers(x.team).includes(x.employeeNumber))){
+  shift.published=false;shift.assignmentStatus="Requiere reasignación";
+  db.historialHorarios.unshift({id:Date.now()+Math.random(),employeeNumber:shift.employeeNumber,employeeName:shift.employeeName,date:shift.date,dept:shift.dept,action:"Horario despublicado por cambio de Equipo; requiere reasignación",by:p().name,byNumber:p().number,role:p().role,at:new Date().toISOString()});
  }
  save();$("record-form").dataset.teamMembers="";$("modal").classList.remove("show");render();return
  }if(type==="team-assignment"){
