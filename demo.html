@@ -177,7 +177,7 @@ footer{font-size:12px;line-height:1.5}
 <header class="top"><div class="brand-lockup"><img class="brand-logo" src="https://static.wixstatic.com/media/ed3d67_322c2e952aa74fa39f0e2e52d5ac2a7e~mv2.png/v1/fill/w_519,h_390,al_c,q_85,enc_avif,quality_auto/prestige_landscaping_and_cleaning_logo.png" alt="Logotipo oficial de Prestige Jardinería y Limpieza" decoding="async"><div class="brand-copy"><span class="brand-name">PRESTIGE</span><small>JARDINERÍA Y LIMPIEZA</small></div></div><span class="demo">MODO DE DEMOSTRACIÓN · DATOS DE EJEMPLO</span></header>
 <div class="wrap">
 <section class="hero"><div><div class="eyebrow">PORTAL INTERNO · VISTA DEMOSTRACIÓN</div><h1 id="greeting">Bienvenido a Prestige</h1><div class="sub" id="subtitle">Operaciones y comunicación del equipo en un solo lugar.</div></div>
-<div class="profile"><label for="profile">Perfil de demostración:</label><select id="profile"><option value="admin">Administración · ADM-000</option><option value="manager-land">Gerencia · Jardinería</option><option value="manager-clean">Gerencia · Limpieza</option><option value="super-land">Supervisor · Jardinería</option><option value="super-clean">Supervisor · Limpieza</option><option value="employee-land">Empleado · Jardinería</option><option value="employee-clean">Empleado · Limpieza</option><option value="employee-both">Empleado autorizado · Ambos</option></select></div></section>
+<div class="profile"><label for="profile">Perfil de demostración:</label><select id="profile"><option value="admin">Administración · ADM-000</option><option value="manager-land">Gerencia · Jardinería</option><option value="manager-clean">Gerencia · Limpieza</option><option value="super-land">Supervisor · Jardinería</option><option value="super-clean">Supervisor · Evelyn Blanco · Limpieza</option><option value="super-clean-2">Supervisor · Reyna Blanco · Limpieza</option><option value="super-clean-3">Supervisor · Zulma Blanco · Limpieza</option><option value="employee-land">Empleado · Jardinería</option></select></div></section>
 <div class="layout"><aside class="side"><div class="person"><b id="person-name">Prestige</b><small id="person-role">Administración · ADM-000</small></div><nav class="nav" id="nav"></nav><div class="sidefoot">DEPARTAMENTO ACTIVO<br><b id="dept-label">Todos los departamentos</b></div></aside><main class="main" id="view" aria-live="polite"></main></div>
 <div class="notice"><b>Importante:</b> esta demostración guarda los cambios únicamente en este navegador. No crea cuentas, no envía correos electrónicos ni modifica la base de datos real de Prestige.</div>
 </div><footer>PRESTIGE JARDINERÍA Y LIMPIEZA · DEMOSTRACIÓN INTERACTIVA</footer>
@@ -190,7 +190,9 @@ const profiles={
  "manager-land":{name:"María González",role:"Gerencia",number:"GER-001",dept:"Jardinería",depts:["Jardinería"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
  "manager-clean":{name:"Carlos Rivera",role:"Gerencia",number:"GER-002",dept:"Limpieza",depts:["Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
  "super-land":{name:"José Martínez",role:"Supervisor",number:"SUP-001",dept:"Jardinería",depts:["Jardinería"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
- "super-clean":{name:"Ana López",role:"Supervisor",number:"SUP-002",dept:"Limpieza",depts:["Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
+ "super-clean":{name:"Evelyn Blanco",role:"Supervisor",number:"SUP-002",dept:"Limpieza",depts:["Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
+  "super-clean-2":{name:"Reyna Blanco",role:"Supervisor",number:"SUP-003",dept:"Limpieza",depts:["Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
+  "super-clean-3":{name:"Zulma Blanco",role:"Supervisor",number:"SUP-004",dept:"Limpieza",depts:["Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
  "employee-land":{name:"Luis Pérez",role:"Empleado",number:"EMP-001",dept:"Jardinería",depts:["Jardinería"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
  "employee-clean":{name:"Sofía Torres",role:"Empleado",number:"EMP-002",dept:"Limpieza",depts:["Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
  "employee-both":{name:"Miguel Díaz",role:"Empleado autorizado",number:"EMP-003",dept:"Jardinería + Limpieza",depts:["Jardinería","Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]}
@@ -202,7 +204,7 @@ const seed={
  {id:3,dept:"Limpieza",title:"Lista de suministros",body:"Confirmar los suministros necesarios antes del primer servicio.",date:"Ayer",by:"Administración"}],
  conversaciones:[
  {id:1,dept:"Jardinería",title:"Rutas de esta semana",body:"¿Alguien tiene sugerencias para organizar mejor las rutas?",date:"Hoy",by:"José Martínez"},
- {id:2,dept:"Limpieza",title:"Productos para superficies",body:"Compartamos recomendaciones y experiencias del equipo.",date:"Ayer",by:"Ana López"}],
+ {id:2,dept:"Limpieza",title:"Productos para superficies",body:"Compartamos recomendaciones y experiencias del equipo.",date:"Ayer",by:"Evelyn Blanco"}],
  turnos:[
  {id:1,code:"TUR-2026-001",dept:"Jardinería",title:"Residencia Green",date:"2026-11-25",time:"08:00",team:"Equipo Norte",status:"Programado"},
  {id:2,code:"TUR-2026-002",dept:"Limpieza",title:"Oficinas Central",date:"2026-11-25",time:"09:00",team:"Equipo Limpieza A",status:"Programado"},
@@ -210,10 +212,10 @@ const seed={
  equipos:[
  {id:1,dept:"Jardinería",title:"Equipo Norte",body:"Supervisor: José Martínez · 4 integrantes"},
  {id:2,dept:"Jardinería",title:"Equipo Sur",body:"Supervisor: Roberto Cruz · 3 integrantes"},
- {id:3,dept:"Limpieza",title:"Equipo Limpieza A",body:"Supervisora: Ana López · 3 integrantes"}],
+ {id:3,dept:"Limpieza",title:"Equipo Limpieza A",body:"Supervisora: Evelyn Blanco · 3 integrantes"}],
  incidencias:[
  {id:1,dept:"Jardinería",title:"Herramienta faltante",body:"Se reportó la ausencia de una podadora al finalizar el servicio.",date:"Hoy",status:"En revisión",by:"José Martínez"},
- {id:2,dept:"Limpieza",title:"Daño en propiedad",body:"Se documentó una marca accidental en una pared. Se notificó a Gerencia.",date:"Ayer",status:"Cerrada",by:"Ana López"}],
+ {id:2,dept:"Limpieza",title:"Daño en propiedad",body:"Se documentó una marca accidental en una pared. Se notificó a Gerencia.",date:"Ayer",status:"Cerrada",by:"Evelyn Blanco"}],
  personal:[
  {id:1,number:"ADM-000",name:"Prestige",role:"Administración",dept:"Todos",status:"Activo"},
  {id:2,number:"GER-001",name:"María González",role:"Gerencia",dept:"Jardinería",status:"Activo"},
