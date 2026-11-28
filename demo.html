@@ -194,8 +194,8 @@ const profiles={
   "super-clean-2":{name:"Reyna Blanco",role:"Supervisor",number:"SUP-003",dept:"Limpieza",depts:["Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
   "super-clean-3":{name:"Zulma Blanco",role:"Supervisor",number:"SUP-004",dept:"Limpieza",depts:["Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
  "employee-land":{name:"Luis Pérez",role:"Empleado",number:"EMP-001",dept:"Jardinería",depts:["Jardinería"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
- "employee-clean":{name:"Sofía Torres",role:"Empleado",number:"EMP-002",dept:"Limpieza",depts:["Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
- "employee-both":{name:"Miguel Díaz",role:"Empleado autorizado",number:"EMP-003",dept:"Jardinería + Limpieza",depts:["Jardinería","Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]}
+ "employee-clean":{name:"Reyna Blanco",role:"Empleado",number:"EMP-002",dept:"Limpieza",depts:["Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]},
+ "employee-both":{name:"Zulma Blanco",role:"Empleado autorizado",number:"EMP-003",dept:"Jardinería + Limpieza",depts:["Jardinería","Limpieza"],views:["inicio","comunicados","conversaciones","turnos","equipos","incidencias"]}
 };
 const seed={
  comunicados:[
@@ -221,7 +221,7 @@ const seed={
  {id:2,number:"GER-001",name:"María González",role:"Gerencia",dept:"Jardinería",status:"Activo"},
  {id:3,number:"GER-002",name:"Carlos Rivera",role:"Gerencia",dept:"Limpieza",status:"Activo"},
  {id:4,number:"SUP-001",name:"José Martínez",role:"Supervisor",dept:"Jardinería",status:"Activo"},
- {id:5,number:"SUP-002",name:"Ana López",role:"Supervisor",dept:"Limpieza",status:"Activo"},
+ {id:5,number:"SUP-002",name:"Evelyn Blanco",role:"Supervisor",dept:"Limpieza",status:"Activo"},
  {id:6,number:"EMP-001",name:"Luis Pérez",role:"Empleado",dept:"Jardinería",status:"Activo"},
  {id:7,number:"EMP-002",name:"Sofía Torres",role:"Empleado",dept:"Limpieza",status:"Activo"},
  {id:8,number:"EMP-003",name:"Miguel Díaz",role:"Empleado autorizado",dept:"Ambos",status:"Activo"}]
@@ -229,7 +229,7 @@ const seed={
 const cloneSeed=()=>JSON.parse(JSON.stringify(seed));
 let db;
 try{
- const stored=JSON.parse(localStorage.getItem("prestige-demo-db")||"null");
+ const stored=JSON.parse(localStorage.getItem("prestige-demo-db-v2")||"null");
  db=stored&&typeof stored==="object"?{...cloneSeed(),...stored}:cloneSeed();
  for(const key of Object.keys(seed))if(!Array.isArray(db[key]))db[key]=cloneSeed()[key];
  if(!Array.isArray(db.horarioSemanal))db.horarioSemanal=[];
@@ -240,7 +240,7 @@ let scheduleWeekStart=(()=>{const d=new Date();const day=(d.getDay()+6)%7;d.setD
 const p=()=>profiles[$("profile").value];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const visible=(item)=>item.dept==="Todos"||p().depts.includes(item.dept);
-function save(){try{localStorage.setItem("prestige-demo-db",JSON.stringify(db))}catch{alert("El navegador no permitió guardar los cambios. Puedes continuar viendo la demostración, pero los datos no se conservarán.")}}
+function save(){try{localStorage.setItem("prestige-demo-db-v2",JSON.stringify(db))}catch{alert("El navegador no permitió guardar los cambios. Puedes continuar viendo la demostración, pero los datos no se conservarán.")}}
 function allowed(){return p().views}
 function renderNav(){$("nav").innerHTML=modules.filter(m=>allowed().includes(m[0])).map(m=>'<button class="'+(active===m[0]?"active":"")+'" data-page="'+m[0]+'">'+m[1]+' &nbsp;'+m[2]+'</button>').join("");}
 function header(title,desc,action=""){return '<div class="head"><div><h2>'+title+'</h2><p>'+desc+'</p></div>'+action+'</div>'}
