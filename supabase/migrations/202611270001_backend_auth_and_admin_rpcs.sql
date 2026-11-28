@@ -136,6 +136,12 @@ begin
     )))::integer
   );
 
+  -- Opportunistically remove expired HMAC buckets to keep this table bounded.
+  if random() < 0.01 then
+    delete from public.edge_rate_limits
+    where window_started_at < v_now - interval '7 days';
+  end if;
+
   return jsonb_build_object(
     'allowed', v_attempts <= p_limit,
     'retry_after_seconds', case when v_attempts > p_limit then v_retry_after else 0 end
@@ -238,6 +244,8 @@ begin
   end if;
 
   if p_grant_permission = false and v_target.can_manage_admins = true then
+    -- Serialize revocations so concurrent requests cannot revoke the last two delegates.
+    perform pg_advisory_xact_lock(hashtext('prestige-admin-delegation-revocation')::bigint);
     select count(*) into v_authorized_admin_count
     from public.profiles
     where role = 'admin' and is_active = true and can_manage_admins = true;
