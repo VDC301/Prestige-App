@@ -75,7 +75,7 @@ Deno.serve(async (request: Request) => {
   }
   const { data: rateLimit, error: rateLimitError } = await admin.rpc("consume_login_rate_limit", {
     p_bucket_key: rateLimitKey,
-    p_limit: 300,
+    p_limit: 100,
     p_window_seconds: 900,
   });
   if (rateLimitError || !rateLimit || typeof rateLimit.allowed !== "boolean") {
@@ -85,6 +85,31 @@ Deno.serve(async (request: Request) => {
   if (!rateLimit.allowed) {
     const retryAfter = Math.max(1, Number(rateLimit.retry_after_seconds) || 60);
     return new Response(JSON.stringify({ error: "Demasiados intentos desde esta conexión. Espera antes de volver a intentarlo." }), {
+      status: 429,
+      headers: { ...corsHeaders, "Retry-After": String(retryAfter) },
+    });
+  }
+
+  // Apply a second, employee-number bucket to slow password guessing without
+  // relying solely on shared office/Wi-Fi IP addresses.
+  let employeeRateLimitKey: string;
+  try {
+    employeeRateLimitKey = await hmacSha256(serviceKey, `prestige-login-employee:v1:${employeeNumber}`);
+  } catch {
+    return reply({ error: "No se pudo verificar la solicitud. Inténtalo más tarde." }, 503);
+  }
+  const { data: employeeRateLimit, error: employeeRateLimitError } = await admin.rpc("consume_login_rate_limit", {
+    p_bucket_key: employeeRateLimitKey,
+    p_limit: 15,
+    p_window_seconds: 900,
+  });
+  if (employeeRateLimitError || !employeeRateLimit || typeof employeeRateLimit.allowed !== "boolean") {
+    console.error("Login employee rate-limit check failed:", employeeRateLimitError?.message ?? "Invalid response");
+    return reply({ error: "El servicio de acceso no está disponible temporalmente." }, 503);
+  }
+  if (!employeeRateLimit.allowed) {
+    const retryAfter = Math.max(1, Number(employeeRateLimit.retry_after_seconds) || 60);
+    return new Response(JSON.stringify({ error: "Demasiados intentos para esta cuenta. Espera antes de volver a intentarlo." }), {
       status: 429,
       headers: { ...corsHeaders, "Retry-After": String(retryAfter) },
     });
