@@ -401,8 +401,10 @@ function openTeamAssignment(teamId=null){
  const supervisors=db.personal.filter(x=>x.role==="Supervisor"&&x.status==="Activo");
  pendingType="team-assignment";
  $("modal-title").textContent=teamId===null?"Asignar supervisores a varios equipos":"Agregar o administrar supervisores del equipo";
- $("fields").innerHTML='<p class="hint">Selecciona el equipo y sus supervisores. Puedes agregar un supervisor que ya pertenezca a otro equipo: sus demás asignaciones se conservarán. Solo se actualizarán los equipos que marques aquí.</p><div class="field"><label>Equipos</label>'+db.equipos.map(t=>'<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="team-choice" value="'+t.id+'" '+(chosen.some(x=>x.id===t.id)?"checked":"")+'>'+esc(t.title)+' · '+esc(t.dept)+'</label>').join("")+'</div><div class="field"><label>Supervisoras / Supervisores</label>'+supervisors.map(s=>'<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="supervisor-choice" value="'+esc(s.number)+'" '+(chosen.some(t=>teamSupervisorNumbers(t.title).includes(s.number))?"checked":"")+'>'+esc(s.name)+' · '+esc(s.number)+' ('+esc(s.dept)+')</label>').join("")+'</div>';
- $("record-form").dataset.teamAssignment="1";
+ const teamChoices=db.equipos.map((t,i)=>{const id="supervisor-team-"+i;return '<div class="choice-option"><input id="'+id+'" type="checkbox" name="team-choice" value="'+t.id+'" '+(chosen.some(x=>x.id===t.id)?"checked":"")+'><label for="'+id+'">'+esc(t.title)+' · '+esc(t.dept)+'</label></div>'}).join("");
+ const supervisorChoices=supervisors.map((person,i)=>{const id="supervisor-person-"+i;return '<div class="choice-option"><input id="'+id+'" type="checkbox" name="supervisor-choice" value="'+esc(person.number)+'" '+(chosen.some(t=>teamSupervisorNumbers(t.title).includes(person.number))?"checked":"")+'><label for="'+id+'">'+esc(person.name)+' · '+esc(person.number)+' ('+esc(person.dept)+')</label></div>'}).join("");
+ $("fields").innerHTML='<p class="hint">Selecciona uno o varios equipos y después los supervisores que deseas asignar. Si un supervisor ya pertenece a otro equipo, esa asignación se conserva. Solo cambiarán los equipos marcados.</p><div class="field"><strong>Equipos</strong><div class="choice-list">'+teamChoices+'</div></div><div class="field"><strong>Supervisoras / Supervisores</strong><div class="choice-list">'+supervisorChoices+'</div></div>';
+ form.dataset.teamAssignment="1";
  $("modal").classList.add("show");
 }
 function openForm(type){
