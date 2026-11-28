@@ -200,6 +200,13 @@ button,.btn,.nav button,.tag,.notice,.hint,.row,.card,.head,.sub{overflow-wrap:a
  .dialog{padding:11px}
  .dialog .actions .btn{flex-basis:100%}
 }
+/* Controles de selección independientes para asignación de equipos */
+.choice-list{display:grid;gap:7px;max-height:32dvh;overflow:auto;padding:2px;overscroll-behavior:contain}
+.choice-option{display:flex;align-items:center;gap:11px;min-height:46px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.choice-option input[type="checkbox"]{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:var(--g)}
+.choice-option label{display:block;flex:1;min-width:0;margin:0;font-size:14px;font-weight:500;line-height:1.4;overflow-wrap:anywhere;cursor:pointer}
+.choice-option:has(input:checked){background:#edf3ee;border-color:#9eb8a5}
+@media(max-width:480px){.choice-list{max-height:28dvh}.choice-option{min-height:48px;padding:10px}.choice-option label{font-size:14px}}
 </style>
 </head>
 <body>
@@ -377,17 +384,19 @@ function render(){
 }
 function openTeamMemberAssignment(teamId=null){
  if(p().role!=="Administración"){alert("Solo Administración puede cambiar los integrantes de los equipos.");return}
- const chosen=db.equipos.filter(t=>teamId===null||t.id===Number(teamId));
- const depts=[...new Set(chosen.map(t=>t.dept))];
+ const chosen=db.equipos.filter(t=>teamId!==null&&t.id===Number(teamId));
  const employees=db.personal.filter(x=>x.role==="Empleado"&&x.status==="Activo");
+ const form=$("record-form");form.dataset.teamMembers="";form.dataset.teamAssignment="";form.dataset.reviewId="";
  pendingType="team-members";
  $("modal-title").textContent=teamId===null?"Asignar empleados a varios equipos":"Asignar empleados al equipo";
- $("fields").innerHTML='<p class="hint">Puedes seleccionar varios equipos y varios empleados. Cada empleado se agregará únicamente a los equipos de su departamento (o a ambos departamentos si está autorizado). Las asignaciones en equipos que no selecciones se conservarán. Usa «Cancelar» si elegiste un equipo por error.</p><div class="field"><label>Equipos</label>'+db.equipos.map(t=>'<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="member-team-choice" value="'+t.id+'" '+(teamId!==null&&chosen.some(x=>x.id===t.id)?"checked":"")+'>'+esc(t.title)+' · '+esc(t.dept)+'</label>').join("")+'</div><div class="field"><label>Empleados</label>'+employees.map(s=>'<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="member-employee-choice" value="'+esc(s.number)+'" '+(teamId!==null&&chosen.some(t=>teamMemberNumbers(t.title).includes(s.number))?"checked":"")+'>'+esc(s.name)+' · '+esc(s.number)+' ('+esc(s.dept)+')</label>').join("")+'</div>';
- $("record-form").dataset.teamMembers="1";
+ const teamChoices=db.equipos.map(t=>{const id="member-team-"+t.id;return '<div class="choice-option"><input id="'+id+'" type="checkbox" name="member-team-choice" value="'+t.id+'" '+(chosen.some(x=>x.id===t.id)?"checked":"")+'><label for="'+id+'">'+esc(t.title)+' · '+esc(t.dept)+'</label></div>'}).join("");
+ const employeeChoices=employees.map((employee,i)=>{const id="member-employee-"+i;return '<div class="choice-option"><input id="'+id+'" type="checkbox" name="member-employee-choice" value="'+esc(employee.number)+'" '+(chosen.some(t=>teamMemberNumbers(t.title).includes(employee.number))?"checked":"")+'><label for="'+id+'">'+esc(employee.name)+' · '+esc(employee.number)+' ('+esc(employee.dept)+')</label></div>'}).join("");
+ $("fields").innerHTML='<p class="hint">Marca uno o varios equipos y después los empleados que deseas asignar. Cada empleado solo se agregará a equipos de su departamento, salvo autorización para ambos. Los equipos que no marques no cambiarán. «Cancelar» descarta todas las selecciones.</p><div class="field"><strong>Equipos</strong><div class="choice-list">'+teamChoices+'</div></div><div class="field"><strong>Empleados</strong><div class="choice-list">'+employeeChoices+'</div></div>';
  $("modal").classList.add("show");
 }
 function openTeamAssignment(teamId=null){
  if(p().role!=="Administración"){alert("Solo Administración puede cambiar las asignaciones de equipos.");return}
+ const form=$("record-form");form.dataset.teamMembers="";form.dataset.teamAssignment="";form.dataset.reviewId="";
  const chosen=db.equipos.filter(t=>teamId===null||t.id===Number(teamId));
  const supervisors=db.personal.filter(x=>x.role==="Supervisor"&&x.status==="Activo");
  pendingType="team-assignment";
@@ -454,8 +463,16 @@ function openIncidentReview(id){
  $("record-form").dataset.reviewId=String(item.id);$("modal").classList.add("show");
 }
 function optimizeAnnouncementImage(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const scale=Math.min(1,1400/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL("image/jpeg",.78))};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Imagen inválida"))};img.src=url})}
-$("cancel").onclick=()=>$("modal").classList.remove("show");
-$("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.remove("show")});
+function closeRecordModal(){
+ const form=$("record-form");
+ form.dataset.teamMembers="";form.dataset.teamAssignment="";form.dataset.reviewId="";
+ form.reset();$("fields").innerHTML="";pendingType=null;
+ $("modal").classList.remove("show");
+}
+$("cancel").type="button";
+$("cancel").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeRecordModal()},true);
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeRecordModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").classList.contains("show"))closeRecordModal()});
 document.addEventListener("click",e=>{
  const assignMembers=e.target.closest("[data-team-members]");if(assignMembers){openTeamMemberAssignment(assignMembers.dataset.teamMembers);return}
  const assignMembersAll=e.target.closest("[data-team-members-all]");if(assignMembersAll){openTeamMemberAssignment(null);return}
