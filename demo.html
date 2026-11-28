@@ -424,7 +424,7 @@ $("record-form").addEventListener("submit",async e=>{
  const selectedTeamObjects=selectedTeams.map(id=>db.equipos.find(t=>t.id===id)).filter(Boolean);
  for(const team of selectedTeamObjects){
   const eligible=selectedEmployees.filter(number=>{const employee=db.personal.find(e=>e.number===number);return employee&&(employee.dept==="Ambos"||employee.dept===team.dept)});
-  team.memberNumbers=[...new Set([...teamMemberNumbers(team.title),...eligible])];
+  team.memberNumbers=[...new Set(eligible)];
   refreshTeamSummary(team);
  }
  const today=dateKey(new Date());
