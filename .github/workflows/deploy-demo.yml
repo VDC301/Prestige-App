@@ -1,7 +1,7 @@
 name: Publicar demostración Prestige
 on:
   push:
-    branches: [pilot-preparation]
+    branches: [main]
     paths:
       - "demo.html"
       - "manifest.webmanifest"
