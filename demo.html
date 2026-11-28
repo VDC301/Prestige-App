@@ -170,6 +170,36 @@ footer{font-size:12px;line-height:1.5}
 .schedule-today .schedule-day-number{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;margin-right:4px;border-radius:50%;background:#173d32;color:#fff;font-weight:800;box-shadow:0 0 0 2px #b99a6233}
 .schedule-today .tag{background:#e1ede5;color:#173d32}
 .schedule-today .tag.gold{background:#f7f0e4;color:#94713d}
+
+/* Ajustes adaptables para formularios, selección múltiple y textos */
+.dialog{width:min(620px,100%);max-height:min(88dvh,900px);overflow:auto;overscroll-behavior:contain}
+.dialog .actions{position:sticky;bottom:-22px;background:#fff;padding:12px 0 2px;flex-wrap:wrap;border-top:1px solid var(--line);z-index:2}
+.dialog .actions .btn{min-height:44px}
+#fields .field>label{line-height:1.4;overflow-wrap:anywhere}
+#fields input[type="checkbox"]{width:20px;min-width:20px;height:20px;accent-color:var(--g)}
+#fields label:has(input[type="checkbox"]){display:flex!important;align-items:center;gap:10px!important;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;line-height:1.35;overflow-wrap:anywhere}
+#fields label:has(input[type="checkbox"]):active{background:#edf3ee}
+#fields .field:has(input[type="checkbox"]){max-height:34dvh;overflow:auto;padding:2px;overscroll-behavior:contain}
+button,.btn,.nav button,.tag,.notice,.hint,.row,.card,.head,.sub{overflow-wrap:anywhere;word-break:normal}
+@media(max-width:800px){
+ .dialog{width:min(620px,100%);max-height:88dvh;padding:clamp(14px,3vw,22px)}
+ .dialog .actions{bottom:calc(-1 * clamp(14px,3vw,22px));gap:8px}
+ .dialog .actions .btn{flex:1 1 130px;white-space:normal}
+}
+@media(max-width:480px){
+ .modal{padding:8px;align-items:center}
+ .dialog{max-height:92dvh;border-radius:12px;padding:14px}
+ .dialog h3{font-size:clamp(18px,5vw,21px);line-height:1.25;overflow-wrap:anywhere}
+ #fields .field:has(input[type="checkbox"]){max-height:30dvh}
+ #fields label:has(input[type="checkbox"]){font-size:14px;min-height:42px}
+ .dialog .actions{bottom:-14px}
+ .dialog .actions .btn{flex:1 1 115px;font-size:14px;padding:11px 10px}
+ .table{display:block;max-width:100%;overflow-x:auto}
+}
+@media(max-width:360px){
+ .dialog{padding:11px}
+ .dialog .actions .btn{flex-basis:100%}
+}
 </style>
 </head>
 <body>
@@ -349,10 +379,10 @@ function openTeamMemberAssignment(teamId=null){
  if(p().role!=="Administración"){alert("Solo Administración puede cambiar los integrantes de los equipos.");return}
  const chosen=db.equipos.filter(t=>teamId===null||t.id===Number(teamId));
  const depts=[...new Set(chosen.map(t=>t.dept))];
- const employees=db.personal.filter(x=>x.role==="Empleado"&&x.status==="Activo"&&(x.dept==="Ambos"||depts.includes(x.dept)));
+ const employees=db.personal.filter(x=>x.role==="Empleado"&&x.status==="Activo");
  pendingType="team-members";
  $("modal-title").textContent=teamId===null?"Asignar empleados a varios equipos":"Asignar empleados al equipo";
- $("fields").innerHTML='<p class="hint">Selecciona equipos y empleados. La selección de empleados se aplicará a todos los equipos seleccionados. Cada empleado solo se podrá asignar a equipos de su departamento, salvo que esté autorizado para ambos.</p><div class="field"><label>Equipos</label>'+db.equipos.map(t=>'<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="member-team-choice" value="'+t.id+'" '+(teamId!==null&&chosen.some(x=>x.id===t.id)?"checked":"")+'>'+esc(t.title)+' · '+esc(t.dept)+'</label>').join("")+'</div><div class="field"><label>Empleados</label>'+employees.map(s=>'<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="member-employee-choice" value="'+esc(s.number)+'" '+(teamId!==null&&chosen.some(t=>teamMemberNumbers(t.title).includes(s.number))?"checked":"")+'>'+esc(s.name)+' · '+esc(s.number)+' ('+esc(s.dept)+')</label>').join("")+'</div>';
+ $("fields").innerHTML='<p class="hint">Puedes seleccionar varios equipos y varios empleados. Cada empleado se agregará únicamente a los equipos de su departamento (o a ambos departamentos si está autorizado). Las asignaciones en equipos que no selecciones se conservarán. Usa «Cancelar» si elegiste un equipo por error.</p><div class="field"><label>Equipos</label>'+db.equipos.map(t=>'<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="member-team-choice" value="'+t.id+'" '+(teamId!==null&&chosen.some(x=>x.id===t.id)?"checked":"")+'>'+esc(t.title)+' · '+esc(t.dept)+'</label>').join("")+'</div><div class="field"><label>Empleados</label>'+employees.map(s=>'<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="member-employee-choice" value="'+esc(s.number)+'" '+(teamId!==null&&chosen.some(t=>teamMemberNumbers(t.title).includes(s.number))?"checked":"")+'>'+esc(s.name)+' · '+esc(s.number)+' ('+esc(s.dept)+')</label>').join("")+'</div>';
  $("record-form").dataset.teamMembers="1";
  $("modal").classList.add("show");
 }
@@ -392,16 +422,9 @@ $("record-form").addEventListener("submit",async e=>{
  const selectedEmployees=[...$("fields").querySelectorAll('input[name="member-employee-choice"]:checked')].map(x=>x.value);
  if(!selectedTeams.length){alert("Selecciona al menos un equipo.");return}
  const selectedTeamObjects=selectedTeams.map(id=>db.equipos.find(t=>t.id===id)).filter(Boolean);
- const moved=new Set();
  for(const team of selectedTeamObjects){
   const eligible=selectedEmployees.filter(number=>{const employee=db.personal.find(e=>e.number===number);return employee&&(employee.dept==="Ambos"||employee.dept===team.dept)});
-  for(const number of eligible){
-   const employee=db.personal.find(e=>e.number===number);
-   for(const other of db.equipos.filter(t=>t.dept===team.dept&&!selectedTeams.includes(t.id))){
-    if(teamMemberNumbers(other.title).includes(number)){other.memberNumbers=teamMemberNumbers(other.title).filter(n=>n!==number);refreshTeamSummary(other);moved.add(number);}
-   }
-  }
-  team.memberNumbers=eligible;
+  team.memberNumbers=[...new Set([...teamMemberNumbers(team.title),...eligible])];
   refreshTeamSummary(team);
  }
  const today=dateKey(new Date());
